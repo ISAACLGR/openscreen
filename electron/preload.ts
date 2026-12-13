@@ -739,4 +739,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.on("cli-stop-recording", listener);
 		return () => ipcRenderer.removeListener("cli-stop-recording", listener);
 	},
+	onCliPauseRecording: (callback: () => void) => {
+		const listener = () => callback();
+		ipcRenderer.on("cli-pause-recording", listener);
+		return () => ipcRenderer.removeListener("cli-pause-recording", listener);
+	},
+	onCliResumeRecording: (callback: () => void) => {
+		const listener = () => callback();
+		ipcRenderer.on("cli-resume-recording", listener);
+		return () => ipcRenderer.removeListener("cli-resume-recording", listener);
+	},
 });

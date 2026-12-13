@@ -2245,7 +2245,6 @@ export function registerIpcHandlers(
 	ipcMain.handle("select-source", (_, source: SelectedSource, options?: { persist?: boolean }) =>
 		selectSource(source, options),
 	);
-
 	/**
 	 * The HUD and the notes window belong to this process, not to the helper, so a display
 	 * pick would record them unless the picker is told to leave them out.

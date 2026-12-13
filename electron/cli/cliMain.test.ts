@@ -8,7 +8,7 @@ import path from "node:path";
 import { app } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendUsagePing, setUsagePingEnabled } from "../usage-ping";
-import { runCli } from "./cliMain";
+import { parseRecordControlLine, runCli } from "./cliMain";
 
 const mocks = vi.hoisted(() => ({
 	userData: "",
@@ -146,6 +146,19 @@ describe("openscreen mcp usage ping", () => {
 		fetchMock.mockClear();
 		await runMcp();
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
+
+describe("recording stdin controls", () => {
+	it.each([
+		["stop", "stop"],
+		[" Q ", "stop"],
+		["Quit", "stop"],
+		[" PAUSE ", "pause"],
+		["Resume", "resume"],
+		["continue", null],
+	])("parses %j as %s", (line, command) => {
+		expect(parseRecordControlLine(line)).toBe(command);
 	});
 });
 

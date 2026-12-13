@@ -74,6 +74,8 @@ openscreen record --display 1 --cursor system
 
 Com `--camera`, a webcam é gravada junto com a tela, e o arquivo de `--project` a referencia.
 
+**Como pausar e continuar.** Digite `pause` ou `resume` e Enter no stdin. A CLI emite um evento `log` depois que o gravador confirma a mudança de estado.
+
 **Como parar.** Sem `--duration`, pare uma gravação com Ctrl+C (SIGINT), com SIGTERM ou digitando `stop`, `q` ou `quit` e Enter no stdin dela. Fechar o stdin não para a gravação. Um encerramento forçado pula a finalização normal, então não há evento `done` nem arquivo de projeto.
 
 **Por plataforma**
@@ -209,7 +211,7 @@ Com `--json`, o stdout traz um objeto JSON por linha. O stderr traz apenas diagn
 | Evento | Enviado quando | Campos |
 |---|---|---|
 | `started` | Uma execução de `record`, `sources`, `export` ou `captions` começa | `command` |
-| `log` | Uma linha de status, como `Recording started` | `message` |
+| `log` | Uma linha de status, como `Recording started`, `Recording paused` ou `Recording resumed` | `message` |
 | `progress` | Quadros da exportação são codificados | `percentage`, `currentFrame`, `totalFrames`, `estimatedTimeRemaining` em segundos. Enquanto o `--audio` é mixado: `percentage` e `phase: "mixing-voiceover"` |
 | `stopping` | `record` recebeu um pedido de parada | `reason`: `SIGINT`, `SIGTERM` ou `stdin` |
 | `warning` | A execução deu certo, com uma ressalva | `message` |

@@ -92,6 +92,10 @@ describe("user preferences", () => {
 		localStorage.clear();
 	});
 
+	it("defaults the recording bar to horizontal", () => {
+		expect(loadUserPreferences().trayLayout).toBe("horizontal");
+	});
+
 	it("persists the tray layout preference", () => {
 		saveUserPreferences({ trayLayout: "vertical" });
 

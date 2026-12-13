@@ -130,6 +130,7 @@ Record options (recording is saved into the app's recordings directory):
                             Write a ready-to-export project file when done
   --json                    NDJSON events on stdout
 
+Pausing/resuming a recording: type "pause" or "resume" + Enter on stdin.
 Stopping a recording: send SIGINT/SIGTERM, type "stop" + Enter on stdin,
 or pass --duration.
 `;

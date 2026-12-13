@@ -63,11 +63,18 @@ const electron = vi.hoisted(() => {
 
 	// 1920x1032 px of work area, enclosed in DIP the way Chromium reports it.
 	const display = {
+		id: 1,
 		workArea: { x: 0, y: 0, width: 1536, height: 826 },
 		workAreaSize: { width: 1536, height: 826 },
 	};
+	const secondaryDisplay = {
+		id: 2,
+		workArea: { x: 1536, y: 0, width: 1536, height: 826 },
+		workAreaSize: { width: 1536, height: 826 },
+	};
+	const displays = [display, secondaryDisplay];
 	const handlers = new Map<string, (event: unknown, ...args: unknown[]) => void>();
-	return { scale, FakeWindow, display, handlers };
+	return { scale, FakeWindow, display, secondaryDisplay, displays, handlers };
 });
 
 vi.mock("electron", () => ({
@@ -80,6 +87,7 @@ vi.mock("electron", () => ({
 	screen: {
 		getPrimaryDisplay: () => electron.display,
 		getDisplayMatching: () => electron.display,
+		getAllDisplays: () => electron.displays,
 		on: vi.fn(),
 	},
 }));

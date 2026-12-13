@@ -157,7 +157,6 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		dismissSoftwareEncoderFallbackNotice,
 		recordingPrefsLoaded,
 	} = useScreenRecorder();
-
 	// Choosing a device and switching one on are deliberately separate concerns.
 	const cameraPreview = useFloatingCameraPreview(
 		webcamPreviewStream,

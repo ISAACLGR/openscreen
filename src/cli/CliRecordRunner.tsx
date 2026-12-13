@@ -148,14 +148,21 @@ export function CliRecordRunner() {
 		setWebcamDeviceId,
 		setWebcamDeviceName,
 		recordingPrefsLoaded,
+		paused,
+		togglePaused,
 	} = recorder;
 
-	// Keep latest values in refs for the stop/finish effects.
+	// Keep latest values in refs for the external CLI controls.
 	const toggleRecordingRef = useRef(toggleRecording);
+	const togglePausedRef = useRef(togglePaused);
 	const recordingRef = useRef(recording);
+	const pausedRef = useRef(paused);
+	const reportedPausedRef = useRef(false);
 	useEffect(() => {
 		toggleRecordingRef.current = toggleRecording;
+		togglePausedRef.current = togglePaused;
 		recordingRef.current = recording;
+		pausedRef.current = paused;
 	});
 
 	const fail = async (error: unknown) => {
@@ -322,6 +329,7 @@ export function CliRecordRunner() {
 		}
 		if (recording && recordingStartedAtRef.current === null) {
 			recordingStartedAtRef.current = Date.now();
+			reportedPausedRef.current = paused;
 			setStatus("Recording…");
 			window.electronAPI.cliLog("info", "Recording started");
 
@@ -343,7 +351,7 @@ export function CliRecordRunner() {
 				return () => clearTimeout(timer);
 			}
 		}
-	}, [recording]);
+	}, [recording, paused]);
 
 	// External stop (SIGINT / stdin via main process).
 	useEffect(() => {
@@ -358,6 +366,30 @@ export function CliRecordRunner() {
 			}
 		});
 	}, []);
+
+	useEffect(() => {
+		const unsubscribePause = window.electronAPI.onCliPauseRecording(() => {
+			if (recordingRef.current && phaseRef.current === "recording" && !pausedRef.current) {
+				togglePausedRef.current();
+			}
+		});
+		const unsubscribeResume = window.electronAPI.onCliResumeRecording(() => {
+			if (recordingRef.current && phaseRef.current === "recording" && pausedRef.current) {
+				togglePausedRef.current();
+			}
+		});
+		return () => {
+			unsubscribePause();
+			unsubscribeResume();
+		};
+	}, []);
+
+	useEffect(() => {
+		if (recordingStartedAtRef.current === null || phaseRef.current !== "recording") return;
+		if (reportedPausedRef.current === paused) return;
+		reportedPausedRef.current = paused;
+		window.electronAPI.cliLog("info", paused ? "Recording paused" : "Recording resumed");
+	}, [paused]);
 
 	// Completion: recording flipped off and the session finished saving.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: completion is keyed on recording/saving; fail is stable

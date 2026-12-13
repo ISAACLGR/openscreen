@@ -403,7 +403,6 @@ describe("LaunchWindow record button", () => {
 		platformState.value = "darwin";
 		resetLaunchMocks();
 	});
-
 	afterEach(() => {
 		cleanup();
 		vi.unstubAllGlobals();
@@ -677,6 +676,10 @@ describe("LaunchWindow record button", () => {
 	});
 
 	it("opens a horizontal bar's tooltips above it and a vertical bar's beside it", async () => {
+		localStorage.setItem(
+			"openscreen_user_preferences",
+			JSON.stringify({ trayLayout: "horizontal" }),
+		);
 		renderLaunchWindow();
 		const audio = await screen.findByTestId("launch-system-audio-button");
 
@@ -705,6 +708,10 @@ describe("LaunchWindow record button", () => {
 	it("opens a tooltip clear of the bar's edge, not just the trigger's", async () => {
 		recorderState.value.recording = true;
 		recorderState.value.canPauseRecording = true;
+		localStorage.setItem(
+			"openscreen_user_preferences",
+			JSON.stringify({ trayLayout: "horizontal" }),
+		);
 		renderLaunchWindow();
 		fireEvent.click(await screen.findByTestId("launch-tray-layout-button"));
 		const pause = await screen.findByTestId("launch-pause-button");

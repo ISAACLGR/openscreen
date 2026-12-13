@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecordingStartOutcome } from "@/hooks/useScreenRecorder";
 import { CliRecordRunner } from "./CliRecordRunner";
 
 const recorder = vi.hoisted(() => ({
 	recording: false,
+	paused: false,
 	saving: false,
 	startRecordingImmediately: vi.fn(
 		async (): Promise<RecordingStartOutcome> => ({
@@ -13,6 +14,7 @@ const recorder = vi.hoisted(() => ({
 		}),
 	),
 	toggleRecording: vi.fn(),
+	togglePaused: vi.fn(),
 	setMicrophoneEnabled: vi.fn(),
 	setMicrophoneDeviceId: vi.fn(),
 	setMicrophoneDeviceName: vi.fn(),
@@ -58,6 +60,9 @@ describe("CliRecordRunner", () => {
 	beforeEach(() => {
 		recorder.startRecordingImmediately.mockClear();
 		recorder.toggleRecording.mockClear();
+		recorder.togglePaused.mockClear();
+		recorder.recording = false;
+		recorder.paused = false;
 		window.electronAPI = {
 			getPlatform: vi.fn(() => "win32"),
 			isNativeLinuxCaptureAvailable: vi.fn(async () => ({ success: true, available: false })),
@@ -65,6 +70,8 @@ describe("CliRecordRunner", () => {
 			cliLog: vi.fn(),
 			cliDone: vi.fn(async () => undefined),
 			onCliStopRecording: vi.fn(() => () => undefined),
+			onCliPauseRecording: vi.fn(() => () => undefined),
+			onCliResumeRecording: vi.fn(() => () => undefined),
 			getCurrentRecordingSession: vi.fn(async () => ({ success: false, session: null })),
 			getSources: vi.fn(async () => [screenSource]),
 			selectSource: vi.fn(async () => screenSource),
@@ -180,6 +187,43 @@ describe("CliRecordRunner", () => {
 		render(<CliRecordRunner />);
 		await waitFor(() => expect(recorder.startRecordingImmediately).toHaveBeenCalledTimes(1));
 		expect(window.electronAPI.cliDone).not.toHaveBeenCalled();
+	});
+
+	it("routes CLI pause and resume to the recorder and reports the confirmed state", async () => {
+		let pauseRecording = () => undefined;
+		let resumeRecording = () => undefined;
+		window.electronAPI.onCliPauseRecording = vi.fn((callback) => {
+			pauseRecording = callback;
+			return () => undefined;
+		});
+		window.electronAPI.onCliResumeRecording = vi.fn((callback) => {
+			resumeRecording = callback;
+			return () => undefined;
+		});
+		const { rerender } = render(<CliRecordRunner />);
+		await waitFor(() => expect(recorder.startRecordingImmediately).toHaveBeenCalledTimes(1));
+
+		recorder.recording = true;
+		rerender(<CliRecordRunner />);
+		await waitFor(() =>
+			expect(window.electronAPI.cliLog).toHaveBeenCalledWith("info", "Recording started"),
+		);
+
+		act(() => pauseRecording());
+		expect(recorder.togglePaused).toHaveBeenCalledTimes(1);
+		recorder.paused = true;
+		rerender(<CliRecordRunner />);
+		await waitFor(() =>
+			expect(window.electronAPI.cliLog).toHaveBeenCalledWith("info", "Recording paused"),
+		);
+
+		act(() => resumeRecording());
+		expect(recorder.togglePaused).toHaveBeenCalledTimes(2);
+		recorder.paused = false;
+		rerender(<CliRecordRunner />);
+		await waitFor(() =>
+			expect(window.electronAPI.cliLog).toHaveBeenCalledWith("info", "Recording resumed"),
+		);
 	});
 
 	it("keeps source selection for Linux without the native helper", async () => {

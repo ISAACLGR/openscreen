@@ -191,20 +191,24 @@ async function writeProjectFile(projectOut: string, projectData: unknown): Promi
 	await fs.writeFile(projectOut, JSON.stringify(projectData, null, 2), "utf8");
 }
 
-function setupRecordStopSignals(stop: (reason: string) => void): void {
+function setupRecordControlSignals(controls: {
+	stop: (reason: string) => void;
+	pause: () => void;
+	resume: () => void;
+}): void {
 	// SIGINT covers Ctrl+C everywhere; SIGTERM never fires on Windows, where
 	// stdin "stop" or --duration are the graceful alternatives (see website/docs/cli.md).
-	process.on("SIGINT", () => stop("SIGINT"));
-	process.on("SIGTERM", () => stop("SIGTERM"));
+	process.on("SIGINT", () => controls.stop("SIGINT"));
+	process.on("SIGTERM", () => controls.stop("SIGTERM"));
 	try {
 		// Touching process.stdin can throw on Windows GUI-subsystem builds when
 		// spawned with stdio "ignore"; signals and --duration still work then.
 		const rl = readline.createInterface({ input: openStdin() });
 		rl.on("line", (line) => {
-			const trimmed = line.trim().toLowerCase();
-			if (trimmed === "stop" || trimmed === "q" || trimmed === "quit") {
-				stop("stdin");
-			}
+			const command = parseRecordControlLine(line);
+			if (command === "stop") controls.stop("stdin");
+			else if (command === "pause") controls.pause();
+			else if (command === "resume") controls.resume();
 		});
 		rl.on("close", () => {
 			// stdin EOF is not a stop signal: agents may spawn the CLI with
@@ -213,6 +217,13 @@ function setupRecordStopSignals(stop: (reason: string) => void): void {
 	} catch {
 		// stdin unavailable; signals and --duration still work.
 	}
+}
+
+export function parseRecordControlLine(line: string): "stop" | "pause" | "resume" | null {
+	const command = line.trim().toLowerCase();
+	if (command === "stop" || command === "q" || command === "quit") return "stop";
+	if (command === "pause" || command === "resume") return command;
+	return null;
 }
 
 /** Both file-only commands write through the same EPIPE-safe stdout writer. */
@@ -477,7 +488,11 @@ export function runCli(command: CliCommand): void {
 					output.event("stopping", { reason });
 					cliWindow?.webContents.send("cli-stop-recording");
 				};
-				setupRecordStopSignals(stop);
+				setupRecordControlSignals({
+					stop,
+					pause: () => cliWindow?.webContents.send("cli-pause-recording"),
+					resume: () => cliWindow?.webContents.send("cli-resume-recording"),
+				});
 			}
 
 			// The project as the captions runner reads it. Transcribing takes minutes; a save made
